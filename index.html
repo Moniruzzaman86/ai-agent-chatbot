@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova — AI Agent Chatbot (Demo)</title>
+<style>
+  :root{
+    --bg:#07080d; --panel:rgba(255,255,255,.04); --line:rgba(255,255,255,.09);
+    --text:#eceef6; --muted:#8b90a8; --a:#7c5cff; --b:#22d3ee; --ok:#34d399;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 500px at 15% -10%,rgba(124,92,255,.28),transparent 60%),
+               radial-gradient(800px 500px at 100% 10%,rgba(34,211,238,.18),transparent 60%),var(--bg);
+    color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .app{width:min(1040px,100%);height:min(760px,92vh);display:grid;grid-template-columns:260px 1fr;
+    background:var(--panel);border:1px solid var(--line);border-radius:24px;overflow:hidden;
+    backdrop-filter:blur(24px);box-shadow:0 40px 120px rgba(0,0,0,.55)}
+  aside{border-right:1px solid var(--line);padding:22px;display:flex;flex-direction:column;gap:22px;background:rgba(0,0,0,.2)}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}
+  .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--a),var(--b));
+    display:grid;place-items:center;box-shadow:0 8px 24px rgba(124,92,255,.5)}
+  .logo svg{width:18px;height:18px}
+  h4{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600}
+  .tool{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+    font-size:13px;color:var(--text);margin-bottom:8px;background:var(--panel)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .tag{margin-top:auto;font-size:12px;color:var(--muted);line-height:1.5;border:1px dashed var(--line);padding:12px;border-radius:12px}
+  main{display:flex;flex-direction:column;min-width:0}
+  header{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  header b{font-size:15px} header span{font-size:12px;color:var(--muted)}
+  .pill{font-size:11px;padding:5px 10px;border-radius:99px;background:rgba(52,211,153,.12);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+  #feed{flex:1;overflow-y:auto;padding:26px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
+  .msg{max-width:78%;padding:14px 18px;border-radius:18px;font-size:14.5px;line-height:1.6;animation:in .35s ease}
+  .user{align-self:flex-end;background:linear-gradient(135deg,var(--a),#5b8cff);border-bottom-right-radius:6px;box-shadow:0 10px 30px rgba(124,92,255,.35)}
+  .bot{align-self:flex-start;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .steps{align-self:flex-start;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--muted);
+    border-left:2px solid var(--a);padding:2px 0 2px 14px;animation:in .3s ease}
+  .steps div{display:flex;gap:8px;align-items:center}
+  .steps .ok{color:var(--ok)}
+  .typing{display:flex;gap:5px;padding:16px 18px}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 26px 12px}
+  .chip{font-size:12.5px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);
+    color:var(--text);cursor:pointer;transition:.2s}
+  .chip:hover{border-color:var(--a);background:rgba(124,92,255,.15);transform:translateY(-1px)}
+  form{display:flex;gap:10px;padding:0 26px 24px}
+  input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 18px;color:var(--text);font-size:14.5px;outline:none;transition:.2s}
+  input:focus{border-color:var(--a);box-shadow:0 0 0 4px rgba(124,92,255,.18)}
+  button.send{width:52px;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));display:grid;place-items:center;transition:.2s}
+  button.send:hover{transform:scale(1.05);box-shadow:0 8px 28px rgba(124,92,255,.5)}
+  button.send svg{width:20px;height:20px}
+  #feed::-webkit-scrollbar{width:8px}#feed::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+  @media(max-width:760px){.app{grid-template-columns:1fr}aside{display:none}.msg{max-width:90%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg></div>Nova</div>
+    <div><h4>Connected tools</h4>
+      <div class="tool"><span class="dot"></span>Order lookup</div>
+      <div class="tool"><span class="dot"></span>Product search</div>
+      <div class="tool"><span class="dot"></span>Refund policy</div>
+      <div class="tool"><span class="dot"></span>Human handoff</div>
+    </div>
+    <div class="tag">Portfolio demo. Responses are simulated in the browser, with no backend or API keys. Swap <code>respond()</code> for a real LLM call to go live.</div>
+  </aside>
+  <main>
+    <header><div><b>Customer Support Agent</b><br><span>Plans, calls tools, then answers</span></div><div class="pill">● Online</div></header>
+    <div id="feed"></div>
+    <div class="chips" id="chips"></div>
+    <form id="f"><input id="q" placeholder="Ask about an order, a product, or refunds…" autocomplete="off"><button class="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></form>
+  </main>
+</div>
+<script>
+const feed=document.getElementById('feed'),q=document.getElementById('q'),chips=document.getElementById('chips');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const scenarios=[
+ {k:/order|track|shipping|where/i,label:'Track my order #4821',steps:['Parsing intent: order status','Calling order_lookup(id=4821)','Reading carrier tracking'],
+  a:'Order <b>#4821</b> shipped yesterday and is <b>out for delivery</b>. Expected today before 6 PM. I can text you the tracking link if you like.'},
+ {k:/refund|return|money/i,label:'What is your refund policy?',steps:['Parsing intent: policy question','Searching knowledge base','Checking eligibility rules'],
+  a:'You can return items within <b>30 days</b> in original condition. Refunds go back to your original payment method in 3–5 business days.'},
+ {k:/recommend|product|gift|buy|laptop|headphone/i,label:'Recommend a gift under $100',steps:['Parsing intent: product discovery','Calling product_search(max=100)','Ranking by rating and stock'],
+  a:'Top picks under $100: <b>Aero Wireless Earbuds</b> ($79, 4.8★) and <b>Halo Desk Lamp</b> ($64, 4.7★). Want me to add one to your cart?'},
+ {k:/human|agent|person|support/i,label:'Talk to a human',steps:['Detecting escalation request','Calling human_handoff()','Summarizing context for the team'],
+  a:'I’ve passed this conversation, with a summary, to our support team. A person will reply within 10 minutes.'}
+];
+const fallback={steps:['Parsing intent','Searching knowledge base'],a:'I can help with <b>orders</b>, <b>products</b>, <b>refunds</b> or a <b>human handoff</b>. Try one of the suggestions below.'};
+function add(cls,html){const d=document.createElement('div');d.className=cls;d.innerHTML=html;feed.appendChild(d);feed.scrollTop=feed.scrollHeight;return d}
+async function respond(text){
+  const s=scenarios.find(x=>x.k.test(text))||fallback;
+  const t=add('msg bot typing','<i></i><i></i><i></i>');await sleep(700);t.remove();
+  const box=add('steps','');
+  for(const st of s.steps){const r=document.createElement('div');r.innerHTML='<span>⟳</span>'+st;box.appendChild(r);feed.scrollTop=feed.scrollHeight;await sleep(650);r.className='ok';r.firstChild.textContent='✓'}
+  await sleep(300);add('msg bot',s.a);
+}
+async function send(text){if(!text.trim())return;add('msg user',text.replace(/</g,'&lt;'));q.value='';await respond(text)}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();send(q.value)};
+scenarios.forEach(s=>{const c=document.createElement('button');c.type='button';c.className='chip';c.textContent=s.label;c.onclick=()=>send(s.label);chips.appendChild(c)});
+add('msg bot','Hi, I’m <b>Nova</b>, your AI support agent. I plan my steps, use tools, then answer. What can I help with?');
+</script>
+</body>
+</html>
